@@ -707,51 +707,6 @@ html[data-theme="dark"] .icon-moon { display: none; }
   color: var(--text-secondary);
 }
 
-/* Amber Callout Banner */
-.callout-banner {
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--amber-border);
-  background: var(--amber-bg);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  font-size: 0.9375rem;
-  color: var(--text-primary);
-  margin-bottom: var(--space-6);
-}
-
-.callout-banner-text {
-  flex: 1 1 320px;
-  min-width: 0;
-}
-
-.callout-banner-text strong {
-  color: var(--amber-text);
-}
-
-.callout-banner-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 40px;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--primary-solid);
-  color: var(--on-primary);
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.callout-banner-link:hover {
-  background: var(--primary-solid-hover);
-}
-
 /* Release Bar & Mirror Toggle */
 .release-bar {
   display: flex;

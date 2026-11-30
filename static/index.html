@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ebook API · 多书源电子书搜索与流式下载服务</title>
-  <meta name="description" content="Ebook API 是专为 Echo 打造的单一零依赖 Go 电子书搜索与流式下载 HTTP 服务，提供 AES-256-GCM 加密令牌、多书源调度、CDN 缓存与交互式 .env 部署向导。" />
+  <meta name="description" content="Ebook API 是独立的纯 Go 零依赖电子书搜索与流式下载 HTTP 服务，提供 AES-256-GCM 加密令牌、多书源聚合调度、CDN 缓存与交互式 .env 部署向导。" />
   <meta name="theme-color" content="#f6f4ef" />
   <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
   <script>
@@ -37,7 +37,7 @@
         <a href="#deploy">选择部署</a>
         <a href="#env">生成配置</a>
         <a href="#proxy">公网反代</a>
-        <a href="#connect">接入 Echo</a>
+        <a href="#connect">API 接入</a>
         <a href="#troubleshoot">排错</a>
       </nav>
 
@@ -88,10 +88,10 @@
             <span id="ebook-api-version-badge">正在查询 Ebook API 最新 Release…</span>
           </div>
 
-          <h1 class="hero-title">单一二进制多书源服务<br />三分钟部署并接入 Echo</h1>
+          <h1 class="hero-title">单一二进制多书源服务<br />三分钟部署电子书 HTTP API</h1>
 
           <p class="hero-subtitle">
-            <code>ebook-api</code> 是纯 Go 标准库零依赖打造的电子书搜索与流式下载后端，提供 AES-256-GCM 无状态加密令牌（<code>ebk1.*</code>）、流式透传与 CDN <code>ETag</code> 缓存。轻度使用可直接采用 Echo 客户端内置的<a class="inline-link" href="https://echo.librejo.cn/book-sources.html" target="_blank" rel="noopener noreferrer">免部署声明式书源</a>；需要强风控中转、加密共享凭据或 CDN 缓存省配额时，按下方步骤即可上线本服务。
+            <code>ebook-api</code> 是纯 Go 标准库零依赖打造的独立电子书搜索与流式下载 HTTP 服务，内置多书源并发调度、AES-256-GCM 无状态加密令牌（<code>ebk1.*</code>）、流式透传与 CDN <code>ETag</code> 缓存，可无缝对接任意阅读器、脚本或自建后端。
           </p>
 
           <div class="hero-actions">
@@ -127,11 +127,20 @@
             </div>
 
             <div class="route-list">
+              <a class="route-item" href="#deploy" data-select-tab="tab-binary">
+                <span class="route-badge is-amber">单文件</span>
+                <span class="route-body">
+                  <span class="route-title">本机运行 / 二进制直启</span>
+                  <span class="route-desc">下载预编译单文件解压即跑，无需数据库与外部运行环境</span>
+                </span>
+                <span class="route-arrow" aria-hidden="true">→</span>
+              </a>
+
               <a class="route-item" href="#deploy" data-select-tab="tab-docker">
                 <span class="route-badge">局域网</span>
                 <span class="route-body">
-                  <span class="route-title">家里电脑 / NAS / 局域网</span>
-                  <span class="route-desc">监听 <code>0.0.0.0:8091</code>，手机连同一 Wi-Fi 的局域网 IP 即可直连</span>
+                  <span class="route-title">家里电脑 / NAS / Docker</span>
+                  <span class="route-desc">监听 <code>0.0.0.0:8091</code>，同一局域网下的任意设备与客户端均可直连</span>
                 </span>
                 <span class="route-arrow" aria-hidden="true">→</span>
               </a>
@@ -139,17 +148,8 @@
               <a class="route-item" href="#proxy">
                 <span class="route-badge">公网 HTTPS</span>
                 <span class="route-body">
-                  <span class="route-title">云服务器 / 随时随地搜书</span>
+                  <span class="route-title">云服务器 / 公网 API 服务</span>
                   <span class="route-desc">配 <code>EBOOK_API_KEY</code> + 固定 <code>EBOOK_SECRET</code> + Caddy / Nginx 反代</span>
-                </span>
-                <span class="route-arrow" aria-hidden="true">→</span>
-              </a>
-
-              <a class="route-item" href="https://echo.librejo.cn/book-sources.html" target="_blank" rel="noopener noreferrer">
-                <span class="route-badge is-amber">免部署</span>
-                <span class="route-body">
-                  <span class="route-title">客户端直接导入书源 / 纯本地阅读</span>
-                  <span class="route-desc">无需搭建服务器，使用 Echo 内置公版源或导入 JSON / OPDS 规则</span>
                 </span>
                 <span class="route-arrow" aria-hidden="true">→</span>
               </a>
@@ -235,13 +235,6 @@
           <p class="section-desc">
             下载预编译包解压即可运行；若部署在 NAS 或云服务器，推荐使用 Docker Compose 或 <code>systemd</code> 长期守护。
           </p>
-        </div>
-
-        <div class="callout-banner" role="note">
-          <span class="callout-banner-text">
-            <strong>轻度用户提示：</strong>仅需读取公版书库、自建 OPDS（Calibre / Komga）或常规站点时，无需自建后端服务，可直接在 Echo 客户端加载声明式书源规则。
-          </span>
-          <a class="callout-banner-link" href="https://echo.librejo.cn/book-sources.html" target="_blank" rel="noopener noreferrer">查看免部署书源指南 →</a>
         </div>
 
         <div class="release-bar" aria-live="polite">
@@ -373,7 +366,7 @@
             aria-labelledby="tab-binary"
           >
             <p class="tab-intro">
-              适合 Linux 服务器或 macOS 本机运行：上方下载对应架构包（macOS M 系列芯片选 <code>darwin_arm64.tar.gz</code>），解压后改监听为 <code>0.0.0.0:8091</code> 即可让手机直连。
+              适合 Linux 服务器或 macOS 本机运行：上方下载对应架构包（macOS M 系列芯片选 <code>darwin_arm64.tar.gz</code>），解压后改监听为 <code>0.0.0.0:8091</code> 即可供局域网内设备直连。
             </p>
             <div class="code-block">
               <div class="code-block-head">
@@ -384,7 +377,7 @@
 cd ebook-api_<span data-ebook-cmd-tag>v0.1.0</span>_linux_amd64
 cp .env.example .env
 
-# 允许局域网内的 Echo 客户端访问；若在本机跑反代请保留 127.0.0.1:8091
+# 允许局域网内的客户端访问；若在本机跑反代请保留 127.0.0.1:8091
 sed -i.bak 's/^EBOOK_ADDR=.*/EBOOK_ADDR=0.0.0.0:8091/' .env &amp;&amp; rm -f .env.bak
 
 ./ebook-api</code></pre>
@@ -478,11 +471,11 @@ Copy-Item .env.example .env
 
             <div class="code-block">
               <div class="code-block-head">
-                <span>查看电脑局域网 IP（供手机 Echo 填写）</span>
+                <span>查看电脑局域网 IP（供局域网客户端访问）</span>
                 <button type="button" class="copy-btn">复制</button>
               </div>
               <pre><code>ipconfig | findstr IPv4
-# 取局域网 IPv4（例如 192.168.1.10），在 Echo 中填写 http://192.168.1.10:8091</code></pre>
+# 取局域网 IPv4（例如 192.168.1.10），客户端访问地址为 http://192.168.1.10:8091</code></pre>
             </div>
           </div>
 
@@ -618,9 +611,9 @@ ZLIB_DOMAINS=https://z-lib.gd,https://z-lib.gl,https://z-library.ec,https://zlib
             </div>
 
             <ul class="env-hints">
-              <li><code>EBOOK_ADDR</code>：家里电脑/NAS 让手机直连选 <code>0.0.0.0</code>；有 Caddy/Nginx 挡在前面选 <code>127.0.0.1</code> 避免裸端口暴露公网。</li>
-              <li><code>EBOOK_API_KEY</code>：公网部署强烈建议生成并填写，Echo 连接服务时同步输入此 Key 即可鉴权。</li>
-              <li><code>EBOOK_SECRET</code>：固定 64 位 Hex 主密钥后，容器重建、迁移或更换机器时，Echo 已保存的 <code>ebk1.*</code> 书源令牌依然有效。</li>
+              <li><code>EBOOK_ADDR</code>：家里电脑/NAS 局域网直连选 <code>0.0.0.0</code>；有 Caddy/Nginx 挡在前面选 <code>127.0.0.1</code> 避免裸端口暴露公网。</li>
+              <li><code>EBOOK_API_KEY</code>：公网部署强烈建议生成并填写，调用方通过 <code>Authorization: Bearer &lt;key&gt;</code> 或 <code>X-API-Key</code> 请求头鉴权。</li>
+              <li><code>EBOOK_SECRET</code>：固定 64 位 Hex 主密钥后，容器重建、迁移或更换机器时，客户端已保存的 <code>ebk1.*</code> 书源令牌依然有效。</li>
             </ul>
           </div>
         </div>
@@ -681,10 +674,10 @@ ZLIB_DOMAINS=https://z-lib.gd,https://z-lib.gl,https://z-library.ec,https://zlib
     <section id="connect" class="section section-surface">
       <div class="container">
         <div class="section-head">
-          <span class="eyebrow">Step 4 · 客户端接入</span>
-          <h2 class="section-title">三步接入 Echo 客户端</h2>
+          <span class="eyebrow">Step 4 · 接口调用</span>
+          <h2 class="section-title">三步完成 API 接入与调用</h2>
           <p class="section-desc">
-            服务上线后，在 Echo 手机或桌面端添加为 <code>ebook-api</code> 书源即可搜书与流式下载，与其他声明式书源在同一搜索切换器中无缝共存。
+            服务上线后，任意 HTTP 客户端、阅读器或自动化脚本均可按统一 REST 接口发现书源、获取加密令牌并执行搜索与流式下载。
           </p>
         </div>
 
@@ -699,25 +692,25 @@ ZLIB_DOMAINS=https://z-lib.gd,https://z-lib.gl,https://z-library.ec,https://zlib
         <div class="steps-grid-3">
           <article class="step-card">
             <span class="step-num">01</span>
-            <h3>确认服务在线</h3>
+            <h3>确认服务与书源就绪</h3>
             <p>
-              通过浏览器或 <code>curl</code> 访问上方地址的 <code>/health</code> 路径，返回 <code>"status": "ok"</code> 与已注册书源列表，即表示网络端口与进程均已就绪。
+              请求 <code>GET /health</code> 与 <code>GET /v1/providers</code>，返回 <code>"status": "ok"</code> 及已注册书源元数据（如 <code>zlib</code>、<code>gutendex</code>、<code>standard_ebooks</code>、<code>wenshuoge</code>），即可确认网络端口、鉴权与书源均已就绪。
             </p>
           </article>
 
           <article class="step-card">
             <span class="step-num">02</span>
-            <h3>在 Echo 书源管理添加</h3>
+            <h3>换取无状态加密令牌</h3>
             <p>
-              在首次引导第 1 步，或「我的 → <code>书源管理</code> → 右上角 <code>+</code> → 切换至 <code>ebook-api</code> 标签」输入上方服务地址、可选 <code>API Key</code> 与远端书源 ID（默认 <code>zlib</code>），测试连接通过后保存。
+              免登录公版源可直接搜索下载；需账号的书源通过 <code>POST /v1/providers/{id}/login</code> 或 <code>/seal</code> 获取不透明加密令牌 <code>ebk1.*</code>，后续请求置于 <code>X-Provider-Token</code> 请求头，避免明文凭据暴露。
             </p>
           </article>
 
           <article class="step-card">
             <span class="step-num">03</span>
-            <h3>登录书源开始搜书</h3>
+            <h3>发起搜索与流式下载</h3>
             <p>
-              在「<code>书源管理</code>」进入刚添加的书源详情页，选择可用镜像并完成账密或 Cookie 登录即可在搜索页切换使用；也可随时启用内置公版源，或在右上角菜单「全部停用」仅用本地导入。
+              调用 <code>GET /v1/search?q=关键词&amp;provider=all</code> 执行单源或聚合查书，再凭返回的图书 <code>ref</code> 请求 <code>GET /v1/providers/{id}/books/{ref}/download</code> 获取带 <code>ETag</code> 缓存头的流式文件下载。
             </p>
           </article>
         </div>
@@ -737,7 +730,7 @@ ZLIB_DOMAINS=https://z-lib.gd,https://z-lib.gl,https://z-library.ec,https://zlib
         <div class="faq-stack" aria-label="部署常见问题排查">
           <details class="faq-item">
             <summary>
-              <span>1. 手机连不上电脑 / NAS 的 <code>8091</code> 端口？</span>
+              <span>1. 局域网设备连不上电脑 / NAS 的 <code>8091</code> 端口？</span>
               <svg class="faq-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="6 9 12 15 18 9" />
               </svg>
@@ -745,14 +738,14 @@ ZLIB_DOMAINS=https://z-lib.gd,https://z-lib.gl,https://z-library.ec,https://zlib
             <div class="faq-body">
               <ul>
                 <li>检查 <code>.env</code> 中是否为 <code>EBOOK_ADDR=0.0.0.0:8091</code>（默认的 <code>127.0.0.1:8091</code> 仅允许本机访问）。</li>
-                <li>确认宿主机防火墙（Linux <code>ufw</code> / <code>firewalld</code>、Windows 专用网络防火墙、云服务器安全组）已放行 <code>8091</code> 端口，且手机与主机处于同一局域网网段。</li>
+                <li>确认宿主机防火墙（Linux <code>ufw</code> / <code>firewalld</code>、Windows 专用网络防火墙、云服务器安全组）已放行 <code>8091</code> 端口，且客户端与主机处于同一局域网网段。</li>
               </ul>
             </div>
           </details>
 
           <details class="faq-item">
             <summary>
-              <span>2. 容器重建或迁移后，Echo 提示书源会话失效？</span>
+              <span>2. 容器重建或迁移后，提示书源令牌无效或会话失效？</span>
               <svg class="faq-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="6 9 12 15 18 9" />
               </svg>
@@ -760,7 +753,7 @@ ZLIB_DOMAINS=https://z-lib.gd,https://z-lib.gl,https://z-library.ec,https://zlib
             <div class="faq-body">
               <ul>
                 <li>每次重新生成容器且未挂载 <code>/app/data</code> 时，服务端会生成新的随机密钥，导致客户端本地保存的 <code>ebk1.*</code> 加密令牌无法解封。</li>
-                <li>请在 <code>docker-compose.yml</code> 挂载 <code>./data:/app/data</code>，或在 <code>.env</code> 显式固定 32 字节的 <code>EBOOK_SECRET</code> 后在 Echo「书源管理 → 书源详情」重新保存一次即可一劳永逸。</li>
+                <li>请在 <code>docker-compose.yml</code> 挂载 <code>./data:/app/data</code>，或在 <code>.env</code> 显式固定 32 字节的 <code>EBOOK_SECRET</code>，随后重新调用 <code>/login</code> 或 <code>/seal</code> 生成令牌即可一劳永逸。</li>
               </ul>
             </div>
           </details>
@@ -788,7 +781,7 @@ ZLIB_DOMAINS=https://z-lib.gd,https://z-lib.gl,https://z-library.ec,https://zlib
             </summary>
             <div class="faq-body">
               <ul>
-                <li>这通常说明当前选中的 Z-Library 镜像与部署主机之间连通受阻或触发站点风控；请在 Echo「我的 → 书源管理」进入该书源详情页测试并切换其他可用镜像，或在服务端 <code>.env</code> 调整 <code>ZLIB_DOMAINS</code> 顺位。</li>
+                <li>这通常说明当前选中的 Z-Library 镜像与部署主机之间连通受阻或触发站点风控；可调用 <code>POST /v1/providers/zlib/probe</code> 探测镜像连通性并通过 <code>X-Provider-Domain</code> 切换可用域名，或在服务端 <code>.env</code> 调整 <code>ZLIB_DOMAINS</code> 顺位。</li>
               </ul>
             </div>
           </details>
@@ -806,14 +799,13 @@ ZLIB_DOMAINS=https://z-lib.gd,https://z-lib.gl,https://z-library.ec,https://zlib
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/static/logo.svg" alt="" width="24" height="24" aria-hidden="true" />
-        <span>Ebook API · Echo · MIT License</span>
+        <span>Ebook API · MIT License</span>
       </div>
       <div class="footer-links">
-        <a href="https://echo.librejo.cn/" target="_blank" rel="noopener noreferrer">Echo 官网</a>
-        <a href="https://echo.librejo.cn/book-sources.html" target="_blank" rel="noopener noreferrer">免部署书源指南</a>
-        <a href="https://github.com/imlinhanchao/ebook-api" target="_blank" rel="noopener noreferrer">Ebook API 源码</a>
-        <a href="https://github.com/imlinhanchao/ebook-api/releases" target="_blank" rel="noopener noreferrer">Ebook API Releases</a>
-        <a href="https://github.com/imlinhanchao/echo-app" target="_blank" rel="noopener noreferrer">Echo App 源码</a>
+        <a href="https://github.com/imlinhanchao/ebook-api" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        <a href="https://github.com/imlinhanchao/ebook-api/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/imlinhanchao/ebook-api#api-参考" target="_blank" rel="noopener noreferrer">API 文档</a>
+        <a href="https://github.com/imlinhanchao/ebook-api/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
       </div>
     </div>
   </footer>

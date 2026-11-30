@@ -10,6 +10,7 @@
   var CACHE_KEY = 'ebook-api-latest-release-v1';
   var CACHE_TTL_MS = 5 * 60 * 1000;
   var THEME_KEY = 'ebook-api-site-theme';
+  var MIRROR_KEY = 'ebook-api-site-mirror';
 
   function formatBytes(bytes) {
     if (typeof bytes !== 'number' || !isFinite(bytes) || bytes <= 0) {
@@ -479,7 +480,7 @@
 
     var useMirror = false;
     try {
-      useMirror = localStorage.getItem('echo-site-mirror') === '1';
+      useMirror = localStorage.getItem(MIRROR_KEY) === '1';
     } catch (_) {}
 
     var currentRelease = null;
@@ -586,7 +587,7 @@
       mirrorToggle.addEventListener('click', function () {
         useMirror = !useMirror;
         try {
-          localStorage.setItem('echo-site-mirror', useMirror ? '1' : '0');
+          localStorage.setItem(MIRROR_KEY, useMirror ? '1' : '0');
         } catch (_) {}
         updateMirrorButton();
         applyReleaseUI();

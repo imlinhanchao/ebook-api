@@ -424,6 +424,9 @@ func TestStaticEmbeddedFallback(t *testing.T) {
 	if strings.Contains(rootBody, "/console") || strings.Contains(rootBody, "console.html") {
 		t.Fatalf("GET / homepage must not link or reference /console")
 	}
+	if strings.Contains(strings.ToLower(rootBody), "echo") {
+		t.Fatalf("GET / homepage must not reference Echo or echo-app")
+	}
 
 	// /console and /console/ should serve the standalone tester UI
 	for _, consolePath := range []string{"/console", "/console/"} {
