@@ -27,7 +27,7 @@ func TestProviderMetadata(t *testing.T) {
 	if provider.DisplayName() != "Z-Library" {
 		t.Errorf("DisplayName = %q", provider.DisplayName())
 	}
-	if got := strings.Join(provider.Capabilities(), ","); got != "search,detail,download,login,cookies,quota,probe,feeds" {
+	if got := strings.Join(provider.Capabilities(), ","); got != "search,detail,download,login,cookies,quota,probe,feeds,similar" {
 		t.Errorf("Capabilities = %q", got)
 	}
 
@@ -616,5 +616,25 @@ func TestProviderFeeds(t *testing.T) {
 
 	if _, err := provider.GetFeed(context.Background(), creds, "unknown", 1); !errors.Is(err, providers.ErrNotFound) {
 		t.Fatalf("unknown feed error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestProviderSimilarBooks(t *testing.T) {
+	server := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/eapi/book/116889307/1ac629/similar" {
+			t.Errorf("request = %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+			return
+		}
+		writeJSON(w, `{"success":1,"books":[{"id":64921264,"hash":"f0d805","title":"City of Night Birds","author":"Juhea Kim","cover":"/cover.jpg"}]}`)
+	})
+
+	provider := New([]string{server.URL}, 0)
+	books, err := provider.GetSimilarBooks(context.Background(), nil, "116889307:1ac629")
+	if err != nil {
+		t.Fatalf("GetSimilarBooks: %v", err)
+	}
+	if len(books) != 1 || books[0].Ref != "64921264:f0d805" || books[0].Title != "City of Night Birds" {
+		t.Fatalf("books = %+v", books)
 	}
 }

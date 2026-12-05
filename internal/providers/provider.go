@@ -147,6 +147,12 @@ type FeedProvider interface {
 	GetFeed(ctx context.Context, creds Credentials, feedID string, page int) (SearchResult, error)
 }
 
+// SimilarBooksProvider is optionally implemented by providers that recommend
+// similar books based on a seed book ref (e.g. Z-Library /eapi/book/{id}/{hash}/similar).
+type SimilarBooksProvider interface {
+	GetSimilarBooks(ctx context.Context, creds Credentials, ref string) ([]Book, error)
+}
+
 // ProviderInfo describes a registered book source to API consumers.
 type ProviderInfo struct {
 	ID             string     `json:"id"`

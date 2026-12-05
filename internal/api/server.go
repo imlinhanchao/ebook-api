@@ -64,6 +64,8 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /v1/search", s.requireAuth(s.handleSearchPOST))
 	m.HandleFunc("GET /v1/providers/{id}/feeds/{feed}", s.requireAuth(s.handleFeedGET))
 	m.HandleFunc("POST /v1/providers/{id}/feeds/{feed}", s.requireAuth(s.handleFeedPOST))
+	m.HandleFunc("GET /v1/providers/{id}/books/{ref}/similar", s.requireAuth(s.handleSimilarGET))
+	m.HandleFunc("POST /v1/providers/{id}/books/{ref}/similar", s.requireAuth(s.handleSimilarPOST))
 	m.HandleFunc("GET /v1/providers/{id}/books/{ref}", s.requireAuth(s.handleBookDetailGET))
 	m.HandleFunc("POST /v1/providers/{id}/books/{ref}", s.requireAuth(s.handleBookDetailPOST))
 

@@ -70,3 +70,57 @@ func (s *Server) executeFeed(w http.ResponseWriter, r *http.Request, page int, b
 		"total_pages": res.TotalPages,
 	})
 }
+
+func (s *Server) handleSimilarGET(w http.ResponseWriter, r *http.Request) {
+	s.executeSimilar(w, r, "", nil)
+}
+
+func (s *Server) handleSimilarPOST(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		CredentialToken string                `json:"credential_token"`
+		Credentials     providers.Credentials `json:"credentials"`
+	}
+	if !decodeJSON(w, r, &body, true) {
+		return
+	}
+	s.executeSimilar(w, r, body.CredentialToken, body.Credentials)
+}
+
+func (s *Server) executeSimilar(w http.ResponseWriter, r *http.Request, bodyToken string, bodyCreds providers.Credentials) {
+	id := r.PathValue("id")
+	ref := strings.TrimSpace(r.PathValue("ref"))
+	p, ok := s.registry.Get(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "PROVIDER_NOT_FOUND", "未知书源")
+		return
+	}
+	sp, ok := p.(providers.SimilarBooksProvider)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "UNSUPPORTED", "该书源不支持相似图书推荐")
+		return
+	}
+	if ref == "" {
+		writeError(w, http.StatusBadRequest, "INVALID_REF", "缺少图书引用 ref")
+		return
+	}
+	creds, err := s.resolveCredentials(r, id, bodyToken, bodyCreds)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID_CREDENTIALS", err.Error())
+		return
+	}
+	books, err := sp.GetSimilarBooks(r.Context(), creds, ref)
+	if err != nil {
+		mapProviderError(w, err)
+		return
+	}
+	if books == nil {
+		books = []providers.Book{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"provider":    p.ID(),
+		"ref":         ref,
+		"books":       books,
+		"page":        1,
+		"total_pages": 1,
+	})
+}

@@ -42,6 +42,7 @@ var (
 	_ providers.DomainProber          = (*Provider)(nil)
 	_ providers.FileDownloader        = (*Provider)(nil)
 	_ providers.FeedProvider          = (*Provider)(nil)
+	_ providers.SimilarBooksProvider  = (*Provider)(nil)
 )
 
 // New creates a Z-Library provider. domains is the ordered list of mirror
@@ -89,7 +90,7 @@ func (p *Provider) ID() string { return providerID }
 func (p *Provider) DisplayName() string { return providerName }
 
 func (p *Provider) Capabilities() []string {
-	return []string{"search", "detail", "download", "login", "cookies", "quota", "probe", "feeds"}
+	return []string{"search", "detail", "download", "login", "cookies", "quota", "probe", "feeds", "similar"}
 }
 
 // Feeds returns the curated/personalized book feeds supported by Z-Library.
@@ -305,6 +306,30 @@ func (p *Provider) GetFeed(ctx context.Context, creds providers.Credentials, fee
 		books = append(books, mapBook(domain, item))
 	}
 	return providers.SearchResult{Books: books, Page: currentPage, TotalPages: totalPages}, nil
+}
+
+// GetSimilarBooks fetches similar-book recommendations for a seed book ref ("id:hash").
+func (p *Provider) GetSimilarBooks(ctx context.Context, creds providers.Credentials, ref string) ([]providers.Book, error) {
+	reference, err := parseBookRef(ref)
+	if err != nil {
+		return nil, err
+	}
+	if reference.hash == "" {
+		return nil, fmt.Errorf("%w: a Z-Library reference must be id:hash", providers.ErrUnsupported)
+	}
+	body, domain, err := p.request(ctx, creds, http.MethodGet, bookAPIPath(reference.id, reference.hash)+"/similar", nil)
+	if err != nil {
+		return nil, err
+	}
+	items, _, _, err := parseFeedResponse(body, 1)
+	if err != nil {
+		return nil, err
+	}
+	books := make([]providers.Book, 0, len(items))
+	for _, item := range items {
+		books = append(books, mapBook(domain, item))
+	}
+	return books, nil
 }
 
 // GetBook fetches the details of one book. ref is "id:hash".
