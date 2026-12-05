@@ -442,7 +442,11 @@
             "path": "/eapi/book/most-popular"
           }
         }
-      ]
+      ],
+      "similar": {
+        "method": "GET",
+        "path": "/eapi/book/{{book.ref_parts.0}}/{{book.ref_parts.1}}/similar"
+      }
     }
   ]
 }
