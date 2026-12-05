@@ -420,7 +420,29 @@
           "retries": 3,
           "stall_timeout_seconds": 120
         }
-      }
+      },
+      "feeds": [
+        {
+          "id": "recommended",
+          "title": "Z-Recommended",
+          "description": "基于当前 Z-Library 账号的个性化推荐",
+          "auth_required": true,
+          "request": {
+            "method": "GET",
+            "path": "/eapi/user/book/recommended"
+          }
+        },
+        {
+          "id": "most-popular",
+          "title": "Most Popular",
+          "description": "Z-Library 热门下载榜",
+          "auth_required": true,
+          "request": {
+            "method": "GET",
+            "path": "/eapi/book/most-popular"
+          }
+        }
+      ]
     }
   ]
 }
