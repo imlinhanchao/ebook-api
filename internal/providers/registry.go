@@ -57,8 +57,9 @@ func (r *Registry) IDs() []string {
 // Describe builds a ProviderInfo from p, filling defaults when p does not
 // implement InfoProvider.
 func Describe(p Provider) ProviderInfo {
+	var info ProviderInfo
 	if ip, ok := p.(InfoProvider); ok {
-		info := ip.Info()
+		info = ip.Info()
 		info.ID = p.ID()
 		if info.Name == "" {
 			info.Name = p.DisplayName()
@@ -66,13 +67,17 @@ func Describe(p Provider) ProviderInfo {
 		if info.Capabilities == nil {
 			info.Capabilities = p.Capabilities()
 		}
-		return info
+	} else {
+		info = ProviderInfo{
+			ID:           p.ID(),
+			Name:         p.DisplayName(),
+			Capabilities: p.Capabilities(),
+		}
 	}
-	return ProviderInfo{
-		ID:           p.ID(),
-		Name:         p.DisplayName(),
-		Capabilities: p.Capabilities(),
+	if fp, ok := p.(FeedProvider); ok && len(info.Feeds) == 0 {
+		info.Feeds = fp.Feeds()
 	}
+	return info
 }
 
 // ErrUnknownProvider returns an ErrUnsupported wrapping the unknown ID.

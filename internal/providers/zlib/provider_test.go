@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -26,7 +27,7 @@ func TestProviderMetadata(t *testing.T) {
 	if provider.DisplayName() != "Z-Library" {
 		t.Errorf("DisplayName = %q", provider.DisplayName())
 	}
-	if got := strings.Join(provider.Capabilities(), ","); got != "search,detail,download,login,cookies,quota,probe" {
+	if got := strings.Join(provider.Capabilities(), ","); got != "search,detail,download,login,cookies,quota,probe,feeds" {
 		t.Errorf("Capabilities = %q", got)
 	}
 
@@ -573,5 +574,47 @@ func TestProviderDomainFailover(t *testing.T) {
 	}
 	if provider.ProbeDomain(context.Background(), bad.URL) {
 		t.Error("ProbeDomain(bad) = true")
+	}
+}
+
+func TestProviderFeeds(t *testing.T) {
+	server := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			t.Errorf("method = %s, want GET", r.Method)
+		}
+		if r.Header.Get("remix-userid") != "123" || r.Header.Get("remix-userkey") != "key123" {
+			t.Error("missing EAPI credentials")
+		}
+		switch r.URL.Path {
+		case eapiRecommendedPath, eapiMostPopularPath:
+			writeJSON(w, `{"success":1,"books":[{"id":42,"hash":"abc","title":"Recommended Book","author":"A Writer","extension":"epub","cover":"/cover.jpg"}]}`)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+
+	provider := New([]string{server.URL}, 0)
+	if len(provider.Feeds()) != 2 {
+		t.Fatalf("Feeds() len = %d, want 2", len(provider.Feeds()))
+	}
+
+	if _, err := provider.GetFeed(context.Background(), nil, "recommended", 1); !errors.Is(err, providers.ErrNotConfigured) {
+		t.Fatalf("unauthenticated error = %v, want ErrNotConfigured", err)
+	}
+
+	creds := providers.Credentials{"remix_userid": "123", "remix_userkey": "key123"}
+	res, err := provider.GetFeed(context.Background(), creds, "recommended", 1)
+	if err != nil {
+		t.Fatalf("GetFeed(recommended): %v", err)
+	}
+	if len(res.Books) != 1 || res.Books[0].Ref != "42:abc" || res.Books[0].Title != "Recommended Book" {
+		t.Fatalf("books = %+v", res.Books)
+	}
+	if res.Page != 1 || res.TotalPages != 1 {
+		t.Fatalf("pagination = %d/%d, want 1/1", res.Page, res.TotalPages)
+	}
+
+	if _, err := provider.GetFeed(context.Background(), creds, "unknown", 1); !errors.Is(err, providers.ErrNotFound) {
+		t.Fatalf("unknown feed error = %v, want ErrNotFound", err)
 	}
 }

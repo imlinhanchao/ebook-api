@@ -41,6 +41,7 @@ var (
 	_ providers.PasswordAuthenticator = (*Provider)(nil)
 	_ providers.DomainProber          = (*Provider)(nil)
 	_ providers.FileDownloader        = (*Provider)(nil)
+	_ providers.FeedProvider          = (*Provider)(nil)
 )
 
 // New creates a Z-Library provider. domains is the ordered list of mirror
@@ -88,7 +89,25 @@ func (p *Provider) ID() string { return providerID }
 func (p *Provider) DisplayName() string { return providerName }
 
 func (p *Provider) Capabilities() []string {
-	return []string{"search", "detail", "download", "login", "cookies", "quota", "probe"}
+	return []string{"search", "detail", "download", "login", "cookies", "quota", "probe", "feeds"}
+}
+
+// Feeds returns the curated/personalized book feeds supported by Z-Library.
+func (p *Provider) Feeds() []providers.FeedInfo {
+	return []providers.FeedInfo{
+		{
+			ID:           "recommended",
+			Title:        "Z-Recommended",
+			Description:  "基于当前 Z-Library 账号的个性化推荐",
+			AuthRequired: true,
+		},
+		{
+			ID:           "most-popular",
+			Title:        "Most Popular",
+			Description:  "Z-Library 热门下载榜",
+			AuthRequired: true,
+		},
+	}
 }
 
 // Info exposes the provider metadata to the API layer.
@@ -235,6 +254,48 @@ func (p *Provider) Search(ctx context.Context, creds providers.Credentials, quer
 		return providers.SearchResult{}, err
 	}
 	items, currentPage, totalPages, err := parseSearchResponse(body, page)
+	if err != nil {
+		return providers.SearchResult{}, err
+	}
+
+	books := make([]providers.Book, 0, len(items))
+	for _, item := range items {
+		books = append(books, mapBook(domain, item))
+	}
+	return providers.SearchResult{Books: books, Page: currentPage, TotalPages: totalPages}, nil
+}
+
+// GetFeed fetches a Z-Library book feed such as "recommended" (Z-Recommended)
+// or "most-popular". Both EAPI endpoints require authenticated user credentials.
+func (p *Provider) GetFeed(ctx context.Context, creds providers.Credentials, feedID string, page int) (providers.SearchResult, error) {
+	var apiPath string
+	switch strings.ToLower(strings.TrimSpace(feedID)) {
+	case "recommended", "z-recommended":
+		apiPath = eapiRecommendedPath
+	case "most-popular", "most_popular":
+		apiPath = eapiMostPopularPath
+	default:
+		return providers.SearchResult{}, fmt.Errorf("%w: unknown feed %q", providers.ErrNotFound, feedID)
+	}
+
+	userID, userKey := credentialUser(creds)
+	if userID == "" || userKey == "" {
+		return providers.SearchResult{}, fmt.Errorf("%w: remix_userid and remix_userkey are required", providers.ErrNotConfigured)
+	}
+
+	if page < 1 {
+		page = 1
+	}
+	var values url.Values
+	if page > 1 {
+		values = url.Values{"page": {strconv.Itoa(page)}}
+	}
+
+	body, domain, err := p.request(ctx, creds, http.MethodGet, apiPath, values)
+	if err != nil {
+		return providers.SearchResult{}, err
+	}
+	items, currentPage, totalPages, err := parseFeedResponse(body, page)
 	if err != nil {
 		return providers.SearchResult{}, err
 	}

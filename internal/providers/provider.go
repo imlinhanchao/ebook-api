@@ -132,17 +132,33 @@ type FileDownloader interface {
 	Download(ctx context.Context, creds Credentials, ref, destDir string, progress ProgressFunc) (DownloadResult, error)
 }
 
+// FeedInfo describes a curated or personalized book feed exposed by a provider.
+type FeedInfo struct {
+	ID           string `json:"id"`
+	Title        string `json:"title"`
+	Description  string `json:"description,omitempty"`
+	AuthRequired bool   `json:"auth_required,omitempty"`
+}
+
+// FeedProvider is optionally implemented by providers that expose curated or
+// personalized book feeds (e.g. Z-Library Z-Recommended / Most Popular).
+type FeedProvider interface {
+	Feeds() []FeedInfo
+	GetFeed(ctx context.Context, creds Credentials, feedID string, page int) (SearchResult, error)
+}
+
 // ProviderInfo describes a registered book source to API consumers.
 type ProviderInfo struct {
-	ID             string   `json:"id"`
-	Name           string   `json:"name"`
-	Description    string   `json:"description,omitempty"`
-	Capabilities   []string `json:"capabilities"`
-	AuthRequired   bool     `json:"auth_required"`
-	AuthModes      []string `json:"auth_modes,omitempty"`
-	DefaultDomain  string   `json:"default_domain,omitempty"`
-	Domains        []string `json:"domains,omitempty"`
-	CredentialKeys []string `json:"credential_keys,omitempty"`
+	ID             string     `json:"id"`
+	Name           string     `json:"name"`
+	Description    string     `json:"description,omitempty"`
+	Capabilities   []string   `json:"capabilities"`
+	AuthRequired   bool       `json:"auth_required"`
+	AuthModes      []string   `json:"auth_modes,omitempty"`
+	DefaultDomain  string     `json:"default_domain,omitempty"`
+	Domains        []string   `json:"domains,omitempty"`
+	CredentialKeys []string   `json:"credential_keys,omitempty"`
+	Feeds          []FeedInfo `json:"feeds,omitempty"`
 }
 
 // Typed errors shared by all providers; the HTTP API maps them to status codes.

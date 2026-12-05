@@ -37,6 +37,8 @@ const (
 	eapiSearchPath      = "/eapi/book/search"
 	eapiProfilePath     = "/eapi/user/profile"
 	eapiDomainsInfoPath = "/eapi/info/domains"
+	eapiRecommendedPath = "/eapi/user/book/recommended"
+	eapiMostPopularPath = "/eapi/book/most-popular"
 
 	eapiTimeout          = 45 * time.Second
 	probeTimeout         = 10 * time.Second
@@ -316,6 +318,18 @@ func parseSearchResponse(body []byte, requestedPage int) (books []eapiBook, page
 		page = requestedPage
 	}
 	return result.Books, page, result.Pagination.TotalPages, nil
+}
+
+// parseFeedResponse decodes /eapi/user/book/recommended or /eapi/book/most-popular.
+func parseFeedResponse(body []byte, requestedPage int) (books []eapiBook, page, totalPages int, err error) {
+	books, page, totalPages, err = parseSearchResponse(body, requestedPage)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	if totalPages <= 0 && len(books) > 0 {
+		totalPages = 1
+	}
+	return books, page, totalPages, nil
 }
 
 // parseBookResponse decodes /eapi/book/{id}/{hash}.

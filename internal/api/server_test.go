@@ -33,6 +33,8 @@ type fakeProvider struct {
 	verifyFn     func(ctx context.Context, creds providers.Credentials) (providers.AccountInfo, error)
 	loginFn      func(ctx context.Context, domain, email, password string) (providers.Credentials, error)
 	probeFn      func(ctx context.Context, domain string) bool
+	feeds        []providers.FeedInfo
+	getFeedFn    func(ctx context.Context, creds providers.Credentials, feedID string, page int) (providers.SearchResult, error)
 	defaultDom   string
 	authRequired bool
 }
@@ -66,6 +68,15 @@ func (f *fakeProvider) Login(ctx context.Context, domain, email, password string
 }
 func (f *fakeProvider) ProbeDomain(ctx context.Context, domain string) bool {
 	return f.probeFn(ctx, domain)
+}
+func (f *fakeProvider) Feeds() []providers.FeedInfo {
+	return f.feeds
+}
+func (f *fakeProvider) GetFeed(ctx context.Context, creds providers.Credentials, feedID string, page int) (providers.SearchResult, error) {
+	if f.getFeedFn == nil {
+		return providers.SearchResult{}, providers.ErrUnsupported
+	}
+	return f.getFeedFn(ctx, creds, feedID, page)
 }
 
 func TestAPIAuthAndHealth(t *testing.T) {
@@ -467,5 +478,60 @@ func TestStaticEmbeddedFallback(t *testing.T) {
 		if rec.Code != http.StatusNotFound {
 			t.Fatalf("expected 404 for %s when StaticDir=off, got %d", path, rec.Code)
 		}
+	}
+}
+
+func TestFeedEndpoint(t *testing.T) {
+	reg := providers.NewRegistry()
+	reg.Register(&fakeProvider{
+		id:   "zlib",
+		name: "Z-Library",
+		feeds: []providers.FeedInfo{
+			{ID: "recommended", Title: "Z-Recommended", AuthRequired: true},
+		},
+		getFeedFn: func(ctx context.Context, creds providers.Credentials, feedID string, page int) (providers.SearchResult, error) {
+			if creds["remix_userid"] != "42" {
+				return providers.SearchResult{}, providers.ErrNotConfigured
+			}
+			return providers.SearchResult{
+				Books: []providers.Book{{Provider: "zlib", Ref: "1:h", Title: "Z-Rec Book"}},
+				Page:  page,
+				TotalPages: 1,
+			}, nil
+		},
+	})
+	key := testKey(t)
+	token, err := secret.Seal(key, "zlib", providers.Credentials{"remix_userid": "42", "remix_userkey": "k"})
+	if err != nil {
+		t.Fatalf("Seal: %v", err)
+	}
+	srv := New(&config.Config{Secret: key}, reg)
+
+	// POST with credential_token
+	body, _ := json.Marshal(map[string]any{"credential_token": token, "page": 1})
+	req := httptest.NewRequest(http.MethodPost, "/v1/providers/zlib/feeds/recommended", bytes.NewReader(body))
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST feed status = %d: %s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Provider string           `json:"provider"`
+		Feed     string           `json:"feed"`
+		Books    []providers.Book `json:"books"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if resp.Provider != "zlib" || resp.Feed != "recommended" || len(resp.Books) != 1 || resp.Books[0].Title != "Z-Rec Book" {
+		t.Fatalf("unexpected feed response: %+v", resp)
+	}
+
+	// GET without credentials -> 400 / ErrNotConfigured
+	req = httptest.NewRequest(http.MethodGet, "/v1/providers/zlib/feeds/recommended", nil)
+	rec = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code == http.StatusOK {
+		t.Fatalf("expected non-200 without credentials, got %d", rec.Code)
 	}
 }
